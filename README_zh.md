@@ -1,5 +1,7 @@
 # 利用同步自动机与 Walnut 8 自动证明 OEIS 猜想
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25286367.svg)](https://doi.org/10.5281/zenodo.25286367)
+
 [English](README.md) | **简体中文**
 
 本仓库收录了使用 **Walnut 8** 自动定理证明器完成的完整、自包含、可独立复现的机器形式化证明，解决了在线整数数列百科（OEIS）上的多组开放猜想，涵盖 **N. J. A. Sloane（OEIS 创始人）**、**Clark Kimberling** 与 **Peter Kagey** 提出的贪心序列与互补序列猜想，以及 Fibonacci 同步的广义 Hofstadter 嵌套递推序列。
@@ -40,6 +42,21 @@
 - `oeis_supporting_files/` — 4 份可直接作为 OEIS 站内附件归档的单文件英文证明说明
 - `paper/` — 英文完整技术报告（`walnut_oeis_proofs.pdf` 与 `walnut_oeis_proofs.tex`）
 - `verify_all.py` — 一键全量自动化验证脚本
+
+## 引用方式（Citation）
+
+```bibtex
+@software{ji_2026_oeis_walnut,
+  author       = {Ji, Wangkailai},
+  title        = {Automated Proofs of OEIS Conjectures Using Synchronized Automata and Walnut 8},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.0.0},
+  doi          = {10.5281/zenodo.25286367},
+  url          = {https://doi.org/10.5281/zenodo.25286367}
+}
+```
 
 ## 开源协议
 
