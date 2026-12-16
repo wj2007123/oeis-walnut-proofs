@@ -1,10 +1,12 @@
 # Automated Proofs of OEIS Conjectures Using Synchronized Automata and Walnut 8
 
+**English** | [简体中文](README_zh.md)
+
 Complete, self-contained, machine-checked **Walnut 8** proofs resolving several open conjectures in the On-Line Encyclopedia of Integer Sequences (OEIS), including greedy and complementary sequence conjectures by **N. J. A. Sloane**, **Clark Kimberling**, and **Peter Kagey**, as well as Fibonacci-synchronized generalized Hofstadter nested recurrences.
 
 📄 **Full Technical Report (8 pages, PDF):** [`paper/walnut_oeis_proofs.pdf`](paper/walnut_oeis_proofs.pdf) (LaTeX source: [`paper/walnut_oeis_proofs.tex`](paper/walnut_oeis_proofs.tex))
 
-## Summary of Certified Theorems (83/83 Walnut `TRUE`, ~1.9s total)
+## Summary of Certified Theorems (83/83 Walnut `TRUE`, ~2s total)
 
 | Walnut Script | OEIS Sequences | Base | Automaton States | Key Results Proved |
 | :--- | :--- | :---: | :---: | :--- |
