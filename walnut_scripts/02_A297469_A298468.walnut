@@ -1,0 +1,32 @@
+# Walnut 8 Formal Proof of N. J. A. Sloane's (Nov 05, 2019) & Clark Kimberling's (2018)
+# Conjectures on the 3-Sequence Complementary System (A298468, A297469, A047218).
+# Requires: Automata Library/{seqaa.txt, seqbb.txt, seqcc.txt} (11, 10, 8 states, msd_2)
+
+def used_before "Ek (k<n & ($seqaa(k,m) | $seqbb(k,m) | $seqcc(k,m)))":
+
+# --- Part 1: Exact Greedy Complementary System Equivalence (13 predicates -> all TRUE) ---
+eval aa_tot "An Ey (y>=1 & $seqaa(n,y))":
+eval bb_tot "An Ey (y>=1 & $seqbb(n,y))":
+eval cc_tot "An Ey (y>=1 & $seqcc(n,y))":
+eval aa_fun "An,y,z ($seqaa(n,y) & $seqaa(n,z)) => y=z":
+eval bb_fun "An,y,z ($seqbb(n,y) & $seqbb(n,z)) => y=z":
+eval cc_fun "An,y,z ($seqcc(n,y) & $seqcc(n,z)) => y=z":
+eval init_abc "$seqaa(0,1) & $seqbb(0,2) & $seqcc(0,3)":
+eval aa_new "An,x (n>=1 & $seqaa(n,x)) => ~$used_before(x,n)":
+eval aa_min "An,x,m (n>=1 & $seqaa(n,x) & 1<=m & m<x) => $used_before(m,n)":
+eval bb_rec "An,x,y,z (n>=1 & $seqaa(n,x) & $seqbb(n,y) & $seqcc(n-1,z)) => y=x+z":
+eval bb_new "An,x,y (n>=1 & $seqaa(n,x) & $seqbb(n,y)) => (y!=x & ~$used_before(y,n))":
+eval cc_new "An,x,y,z (n>=1 & $seqaa(n,x) & $seqbb(n,y) & $seqcc(n,z)) => (z!=x & z!=y & ~$used_before(z,n))":
+eval cc_min "An,x,y,z,m (n>=1 & $seqaa(n,x) & $seqbb(n,y) & $seqcc(n,z) & 1<=m & m<z) => (m=x | m=y | $used_before(m,n))":
+
+# --- Part 2: Sloane's & Kimberling's Conjectures (9 predicates -> all TRUE) ---
+reg oddz297 msd_2 "(0|1)*1(00)*0":
+eval sloane_odd "At,y $seqbb(2*t+1,y) => y=10*t+7":
+eval sloane_even_1 "At,y ((t=0 | $oddz297(t)) & $seqbb(2*t,y)) => y=10*t+2":
+eval sloane_even_0 "At,y (t>=1 & ~$oddz297(t) & $seqbb(2*t,y)) => y=10*t+1":
+eval kimb_cc "At,u,v ($seqcc(2*t,u) & $seqcc(2*t+1,v)) => (u=5*t+3 & v=5*t+5)":
+eval partition_cover "Am (m>=1) => En ($seqaa(n,m) | $seqbb(n,m) | $seqcc(n,m))":
+eval kimb_aa_mod5 "An,x $seqaa(n,x) => Ek (x=5*k+1 | x=5*k+2 | x=5*k+4)":
+eval kimb_bb_mod5 "An,y $seqbb(n,y) => Ek (y=5*k+1 | y=5*k+2)":
+eval kimb_aa_bnd "An,x $seqaa(n,x) => (5*n+2<=2*x & 2*x<=5*n+4)":
+eval kimb_bb_bnd "An,y $seqbb(n,y) => (5*n+1<=y & y<=5*n+2)":

@@ -1,0 +1,36 @@
+# Walnut 8 Formal Proof of N. J. A. Sloane's (Nov 04-06, 2019) & Peter Kagey's
+# Conjectures on OEIS A328190 and A328196.
+# Requires: Automata Library/seq328.txt (22-state msd_2 synchronized DFA)
+
+# --- Helper predicates (free variables ordered alphabetically by Walnut) ---
+def posdiff328 "k>=1 & d>=1 & Eu,v ($seq328(k,u) & $seq328(k+1,v) & v=u+d)":
+def negdiff328 "k>=1 & d>=1 & Eu,v ($seq328(k,u) & $seq328(k+1,v) & u=v+d)":
+def term_bef328 "Ek (1<=k & k<n & $seq328(k,m))":
+def pdiff_bef328 "Ek (1<=k & k+1<n & $posdiff328(d,k))":
+def ndiff_bef328 "Ek (1<=k & k+1<n & $negdiff328(d,k))":
+
+# --- Part 1: Validity & Lexicographical Earliestness (9 predicates -> all TRUE) ---
+eval s328_init "$seq328(0,0) & $seq328(1,1)":
+eval s328_tot "An Ey $seq328(n,y)":
+eval s328_fun "An,y,z ($seq328(n,y) & $seq328(n,z)) => y=z":
+eval s328_pos "An,y (n>=1 & $seq328(n,y)) => y>=1":
+eval s328_distinct "Ai,j,y (1<=i & i<j & $seq328(i,y)) => ~$seq328(j,y)":
+eval s328_pdiff_dist "Ai,j,d (1<=i & i<j & $posdiff328(d,i)) => ~$posdiff328(d,j)":
+eval s328_ndiff_dist "Ai,j,d (1<=i & i<j & $negdiff328(d,i)) => ~$negdiff328(d,j)":
+eval s328_disjoint "Ai,k,y (i>=1 & k>=1 & $seq328(i,y)) => ~$posdiff328(y,k)":
+eval s328_lex_earliest "An,x,p,m (n>=2 & $seq328(n,x) & $seq328(n-1,p) & 1<=m & m<x) => ($term_bef328(m,n) | $pdiff_bef328(m,n) | (m>p & Ed (m=p+d & ($term_bef328(d,n) | $pdiff_bef328(d,n)))) | (m<p & Ed (p=m+d & $ndiff_bef328(d,n))))":
+
+# --- Part 2: Closed-Form Formulas for A328190 & A328196 (12 predicates -> all TRUE) ---
+reg oddz328 msd_2 "(0|1)*1(00)*0":
+eval s328_mod0 "Ak,y (k>=1 & $seq328(4*k,y)) => y=5*k":
+eval s328_mod2 "Ak,y $seq328(4*k+2,y) => y=5*k+3":
+eval s328_mod1_1 "At,y ($oddz328(t) & $seq328(4*t+1,y)) => y=10*t+2":
+eval s328_mod1_0 "At,y (~$oddz328(t) & $seq328(4*t+1,y)) => y=10*t+1":
+eval s328_mod3 "At,y $seq328(4*t+3,y) => y=10*t+7":
+eval d328_mod0_1 "At,d (t>=1 & $oddz328(t) & $posdiff328(d,4*t)) => d=5*t+2":
+eval d328_mod0_0 "At,d (t>=1 & ~$oddz328(t) & $posdiff328(d,4*t)) => d=5*t+1":
+eval d328_mod1_1 "At,d (t>=1 & $oddz328(t) & $negdiff328(d,4*t+1)) => d=5*t-1":
+eval d328_mod1_0 "At,d (t>=1 & ~$oddz328(t) & $negdiff328(d,4*t+1)) => d=5*t-2":
+eval d328_mod2 "At,d $posdiff328(d,4*t+2) => d=5*t+4":
+eval d328_mod3 "At,d $negdiff328(d,4*t+3) => d=5*t+2":
+eval d328_signs "At ((t>=1 => (Ed $posdiff328(d,4*t) & Ed $negdiff328(d,4*t+1))) & Ed $posdiff328(d,4*t+2) & Ed $negdiff328(d,4*t+3))":

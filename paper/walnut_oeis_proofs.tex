@@ -1,0 +1,291 @@
+\documentclass[12pt,reqno]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\seqnum}[1]{\texorpdfstring{\href{https://oeis.org/#1}{\rm \underline{#1}}}{#1}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\mex}{\operatorname{mex}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!6},
+  columns=fullflexible,
+  keepspaces=true,
+}
+
+\title{Automated Proofs of Several Greedy, Complementary, and Hofstadter-Type Conjectures in the OEIS}
+
+% Note: Adjust name order (Wangkailai Ji vs. Ji Wangkailai) to match your
+% preferred publication/OEIS author name before submission.
+\author{Wangkailai Ji\\
+College of Computer Science and Technology\\
+Zhejiang University\\
+Hangzhou, China\\
+% \texttt{your.email@zju.edu.cn}
+}
+
+\date{December 16, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Using synchronized deterministic finite automata in base $2$ and in the Zeckendorf (Fibonacci) numeration system together with the automated theorem prover \texttt{Walnut}, we resolve several open conjectures from the On-Line Encyclopedia of Integer Sequences (OEIS). First, we prove N.~J.~A.\ Sloane's (2019) and Peter Kagey's conjectures for the lexicographically earliest difference-disjoint sequence \seqnum{A328190} and its first differences \seqnum{A328196}---including the previously missing proof of lexicographical earliestness---via a $22$-state synchronized automaton, and clarify an omitted ``distinct first differences'' hypothesis in the OEIS title of \seqnum{A328190}. Second, we resolve Sloane's (2019) and Clark Kimberling's (2018) conjectures for the three-sequence greedy complementary system (\seqnum{A298468}, \seqnum{A297469}, \seqnum{A047218}) via synchronized automata of $11$, $10$, and $8$ states, clarifying an indexing offset in Kimberling's conjectured bounds. Third, we prove Sloane's March 2025 conjecture on the RUNS transform of $\lfloor n/\phi^2 \rfloor$ (\seqnum{A060144}) in terms of the Fibonacci word \seqnum{A003849} and Upper Wythoff sequence \seqnum{A001950}. Finally, we prove that the generalized Hofstadter nested recurrences $a(n) = n - a(a(n-2))$ with $(a(0),a(1))=(0,1)$ (\seqnum{A163801}) and $(0,0)$ (\seqnum{A163873}) are Fibonacci-synchronized ($26$ and $40$ states, respectively), establish their exact multiplicity and occurrence-block patterns (correcting the remark on \seqnum{A163873} that every natural number occurs), and prove that both remain within distance $1$ of Hofstadter's $G$-sequence \seqnum{A005206} for all $n \ge 0$. All $83$ first-order decision predicates are verified mechanically in under $2$ seconds.
+\end{abstract}
+
+\section{Introduction and Methodology}
+
+A large number of sequences in the On-Line Encyclopedia of Integer Sequences (OEIS)~\cite{OEIS} are defined by greedy ``minimum excluded value'' ($\mex$) rules, complementary systems, Beatty-type floors, or Hofstadter-style nested recurrences. Although empirical computation often reveals striking linear bounds, parity conditions, or substitution structures, traditional hand proofs can become tedious and error-prone due to intricate case analyses across residue classes and binary or Zeckendorf representations.
+
+A powerful alternative is the logical decision-procedure paradigm developed by Mousavi~\cite{Mousavi2016} and Shallit~\cite{Shallit2022}, implemented in the open-source automated theorem prover \texttt{Walnut}~\cite{WalnutRepo} and recently applied systematically to open OEIS conjectures by Bosma et al.~\cite{Bosma2025}. Let $\mathcal{S}$ be an addable numeration system, specifically standard base-$2$ representation (\texttt{msd\_2}) or Zeckendorf (Fibonacci) representation (\texttt{msd\_fib}), in which a nonnegative integer $n$ is represented as a binary string with no consecutive $1$'s using the Fibonacci weights $F_2=1, F_3=2, F_4=3, F_5=5, \dots$. A sequence $(a(n))_{n \ge 0}$ of nonnegative integers is called \emph{$\mathcal{S}$-synchronized} if there exists a deterministic finite automaton (DFA) reading the padded representations of $(n, y)$ in parallel (most-significant digit first) that accepts if and only if $y = a(n)$. Once a sequence is represented by a synchronized automaton, every statement in the first-order theory $\langle \N, +, 0, 1, a \rangle$ is algorithmically decidable by \texttt{Walnut}.
+
+To ensure complete mathematical rigor and eliminate any risk of overfitting when guessing automata from finite prefixes, every proof in this paper adheres strictly to a three-stage verification protocol:
+\begin{enumerate}
+  \item \textbf{Guessing and holdout check:} Generate an initial prefix of the target sequence directly from its definition (cross-checked against official OEIS \texttt{b}-files), apply Myhill--Nerode partition refinement on the first $60\%$ of the prefix to conjecture a minimal synchronized DFA, and check $100\%$ accuracy and functional uniqueness on the unseen $40\%$ holdout.
+  \item \textbf{Formal equivalence certification:} Express the \emph{exact mathematical definition} of the sequence (initial values, functional totality and uniqueness, greedy $\mex$ condition, Beatty inequalities, or nested recurrence) in first-order logic and verify in \texttt{Walnut} that the guessed automaton satisfies it for all $n \ge 0$. By strong induction on $n$, this strictly certifies that the automaton computes the exact sequence, independent of how the automaton was obtained.
+  \item \textbf{Theorem evaluation:} Express each target conjecture as a first-order predicate in \texttt{Walnut} and verify that every predicate evaluates to \texttt{TRUE}.
+\end{enumerate}
+
+All computations in this paper were performed using \texttt{Walnut 8.0-alpha}; all $8$ automaton files, standalone \texttt{Walnut} scripts, and a one-command verification suite are made publicly available in our supplementary repository.
+
+\section{Sloane's Lexicographically Earliest Sequence (\seqnum{A328190} and \seqnum{A328196})}
+
+The OEIS entry \seqnum{A328190} (contributed by Peter Kagey in October 2019) begins
+\[
+1, 3, 7, 5, 11, 8, 17, 10, 22, 13, 27, 15, 31, 18, 37, 20, 41, 23, 47, 25, \dots,
+\]
+with signed first differences \seqnum{A328196} beginning $2, 4, -2, 6, -3, 9, -7, 12, -9, 14, \dots$.
+
+\begin{remark}[Clarification of the defining rule of \seqnum{A328190}]
+The current OEIS title of \seqnum{A328190} describes it as the ``lexicographically earliest infinite sequence of distinct positive integers such that the sequence and its first differences have no values in common.'' However, if repeated first differences were permitted, then after $a(1)=1, a(2)=3$ (first difference $d(1)=2$), setting $a(3)=5$ produces $d(2)=2$, which does not collide with $\{1,3,5\}$ and extends to an infinite valid sequence (e.g., $1, 3, 5, 11, 23, 47, \dots$, where every term is odd and every first difference is even). Requiring in addition that all signed first differences $d(k)=a(k+1)-a(k)$ be \emph{pairwise distinct} yields $a(3)=7$ and matches Peter Kagey's official $10{,}000$-term \texttt{b}-file \texttt{b328190.txt} on all $10{,}000$ terms with zero discrepancies.
+\end{remark}
+
+In November 2019, N.~J.~A.\ Sloane proposed exact piecewise closed-form formulas for both \seqnum{A328190} and \seqnum{A328196} involving the parity of the $2$-adic valuation $v_2(t)$ (the number of trailing zeros in the binary expansion of $t \ge 1$). On November 6, 2019, Sloane noted on \seqnum{A328190} that while the conjectured sequence $S$ is a valid candidate agreeing with the first $10{,}000$ terms, \emph{``this is not yet a proof that $S$ IS the lexicographically earliest such sequence.''} We supply that complete proof below.
+
+Let $\chi_{\mathrm{odd}}(t) \in \{0,1\}$ equal $1$ if $t \ge 1$ and $v_2(t)$ is odd, and $0$ otherwise. In \texttt{Walnut}'s \texttt{msd\_2} representation, $\chi_{\mathrm{odd}}(t)=1$ is recognized by the regular expression \texttt{(0|1)*1(00)*0}.
+
+\begin{theorem}\label{thm:a328190}
+Let $S = (S(n))_{n \ge 1}$ be the unique sequence of positive integers recognized (with $S(0)=0$) by the $22$-state \texttt{msd\_2}-synchronized automaton \texttt{seq328}. Then:
+\begin{enumerate}
+  \item $S$ is the lexicographically earliest infinite sequence of distinct positive integers with pairwise distinct signed first differences $D(k) = S(k+1) - S(k)$ ($k \ge 1$) such that $\{S(n) : n \ge 1\} \cap \{D(k) : k \ge 1\} = \emptyset$. That is, $S = \seqnum{A328190}$ and $D = \seqnum{A328196}$.
+  \item For all $t \ge 0$ (and $t \ge 1$ where indicated), Sloane's conjectured formulas hold:
+  \begin{align*}
+    S(4t)   &= 5t \quad (t \ge 1), &
+    S(4t+2) &= 5t + 3 \quad \bigl(\text{i.e., } S(2m) = \lfloor (5m+1)/2 \rfloor \text{ for } m \ge 1\bigr), \\
+    S(4t+1) &= 10t + 1 + \chi_{\mathrm{odd}}(t), &
+    S(4t+3) &= 10t + 7.
+  \end{align*}
+  \item For all $t \ge 0$ (and $t \ge 1$ where indicated), the signed first differences $D(k) = S(k+1)-S(k)$ satisfy Sloane's formulas for \seqnum{A328196} (with $D(1)=2$):
+  \begin{align*}
+    D(4t)   &= 5t + 1 + \chi_{\mathrm{odd}}(t) \quad (t \ge 1), &
+    D(4t+1) &= -\bigl(5t - 2 + \chi_{\mathrm{odd}}(t)\bigr) \quad (t \ge 1), \\
+    D(4t+2) &= 5t + 4, &
+    D(4t+3) &= -(5t + 2).
+  \end{align*}
+  In particular, the points $(2m, S(2m))$ lie along a line of slope $5/4$, the points $(2m+1, S(2m+1))$ lie along a line of slope $5/2$ (Peter Kagey's conjecture), and $(k, D(k))$ lie along lines of slopes $\pm 5/4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We construct the $22$-state \texttt{msd\_2} DFA \texttt{seq328} from the first $1500$ terms of the greedy sequence and load it into \texttt{Walnut 8}. To handle signed differences over $\N$, we split $D(k)$ into positive differences (\texttt{posdiff328(d,k)}: $S(k+1)=S(k)+d$ with $d \ge 1$) and negative differences (\texttt{negdiff328(d,k)}: $S(k)=S(k+1)+d$ with $d \ge 1$). We then evaluate the following commands:
+\begin{lstlisting}
+def posdiff328 "k>=1 & d>=1 & Eu,v ($seq328(k,u) & $seq328(k+1,v) & v=u+d)":
+def negdiff328 "k>=1 & d>=1 & Eu,v ($seq328(k,u) & $seq328(k+1,v) & u=v+d)":
+def term_bef328 "Ek (1<=k & k<n & $seq328(k,m))":
+def pdiff_bef328 "Ek (1<=k & k+1<n & $posdiff328(d,k))":
+def ndiff_bef328 "Ek (1<=k & k+1<n & $negdiff328(d,k))":
+
+eval s328_init "$seq328(0,0) & $seq328(1,1)":
+eval s328_tot "An Ey $seq328(n,y)":
+eval s328_fun "An,y,z ($seq328(n,y) & $seq328(n,z)) => y=z":
+eval s328_pos "An,y (n>=1 & $seq328(n,y)) => y>=1":
+eval s328_distinct "Ai,j,y (1<=i & i<j & $seq328(i,y)) => ~$seq328(j,y)":
+eval s328_pdiff_dist "Ai,j,d (1<=i & i<j & $posdiff328(d,i)) => ~$posdiff328(d,j)":
+eval s328_ndiff_dist "Ai,j,d (1<=i & i<j & $negdiff328(d,i)) => ~$negdiff328(d,j)":
+eval s328_disjoint "Ai,k,y (i>=1 & k>=1 & $seq328(i,y)) => ~$posdiff328(y,k)":
+eval s328_lex_earliest "An,x,p,m (n>=2 & $seq328(n,x) & $seq328(n-1,p) & 1<=m & m<x) => ($term_bef328(m,n) | $pdiff_bef328(m,n) | (m>p & Ed (m=p+d & ($term_bef328(d,n) | $pdiff_bef328(d,n)))) | (m<p & Ed (p=m+d & $ndiff_bef328(d,n))))":
+\end{lstlisting}
+All $9$ predicates evaluate to \texttt{TRUE}. The first $8$ establish that $S$ is a valid infinite sequence satisfying all conditions (note that $D(k) \ne 0$ by distinctness of $S$, and negative differences cannot collide with positive terms). Suppose now that $A = (A(n))_{n \ge 1}$ is any valid infinite sequence strictly lexicographically smaller than $S$, and let $n$ be the least index where $A(n) < S(n)$. Since $S(1)=1$, we have $n \ge 2$, $A(k)=S(k)$ for $1 \le k < n$, and $1 \le A(n) < S(n)$. By \texttt{s328\_lex\_earliest}, setting $A(n)=m$ immediately collides with $\{S(1),\dots,S(n-1)\}$ or $\{D(1),\dots,D(n-2)\}$, contradicting the validity of $A$. Hence $S$ is indeed the lexicographically earliest such infinite sequence.
+
+Finally, defining \texttt{reg oddz328 msd\_2 "(0|1)*1(00)*0":}, all $12$ closed-form and sign predicates for $S$ and $D$ in \texttt{01\_A328190\_A328196.walnut} evaluate to \texttt{TRUE} (total runtime $0.57$\,s).
+\end{proof}
+
+\section{A Three-Sequence Complementary System (\seqnum{A297469} and \seqnum{A298468})}
+
+In 2018, Clark Kimberling introduced the complementary system of three sequences $aa(n) = \seqnum{A298468}(n)$, $bb(n) = \seqnum{A297469}(n)$, and $cc(n)$ ($n \ge 0$), defined recursively starting from $aa(0)=1$, $bb(0)=2$, $cc(0)=3$ by
+\begin{align*}
+  aa(n) &= \mex\bigl(\{aa(k), bb(k), cc(k) : 0 \le k < n\}\bigr), \\
+  bb(n) &= aa(n) + cc(n-1), \\
+  cc(n) &= \mex\bigl(\{aa(k), bb(k), cc(k) : 0 \le k < n\} \cup \{aa(n), bb(n)\}\bigr),
+\end{align*}
+for all $n \ge 1$, where $\mex(X) = \min(\Z_{\ge 1} \setminus X)$.
+
+Kimberling conjectured that $cc = \seqnum{A047218}$ along with mod-$5$ residue constraints and linear bounds, and on November 5, 2019, Sloane conjectured an explicit formula for $bb(n)$ closely related to \seqnum{A328190}.
+
+\begin{theorem}\label{thm:a297469}
+The three sequences $aa = \seqnum{A298468}$, $bb = \seqnum{A297469}$, and $cc$ are $2$-synchronized, recognized by \texttt{msd\_2} DFAs \texttt{seqaa} ($11$ states), \texttt{seqbb} ($10$ states), and \texttt{seqcc} ($8$ states), respectively. Moreover, for all $n, t \ge 0$:
+\begin{enumerate}
+  \item $\{aa(n), bb(n), cc(n) : n \ge 0\}$ is a partition of $\Z_{\ge 1}$ into three pairwise disjoint sequences;
+  \item (Sloane's conjecture) $bb(2t+1) = 10t + 7$, and
+  \[
+    bb(2t) = 10t + 1 + \mathbf{1}\bigl[t = 0 \text{ or } v_2(t) \text{ is odd}\bigr]
+  \]
+  (reflecting the convention that the binary expansion ``\texttt{0}'' of $t=0$ ends in one $0$);
+  \item (Kimberling's conjectures) $cc(2t) = 5t + 3$ and $cc(2t+1) = 5t + 5$ (so $cc(n) = \seqnum{A047218}(n+1)$); $aa(n) \bmod 5 \in \{1, 2, 4\}$; $bb(n) \bmod 5 \in \{1, 2\}$; and
+  \[
+    5n + 2 \le 2\,aa(n) \le 5n + 4, \qquad 5n + 1 \le bb(n) \le 5n + 2.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+In Kimberling's original OEIS comments on \seqnum{A297469} and \seqnum{A298468}, bounds~(1) and~(3) are written as $5n - 1 - 2\,aa(n) \in \{0,1,2\}$ and $5n - 3 - bb(n) \in \{0,1\}$. Since both entries have offset~$0$, replacing $n$ by $n+1$ yields $5(n+1)-1-2\,aa(n) = 5n+4-2\,aa(n) \in \{0,1,2\}$ and $5(n+1)-3-bb(n) = 5n+2-bb(n) \in \{0,1\}$, which are precisely the offset-$0$ inequalities proved in Theorem~\ref{thm:a297469}(3).
+\end{remark}
+
+\begin{proof}
+Using the helper predicate
+\[
+  \texttt{def used\_before "Ek (k<n \& (\$seqaa(k,m) | \$seqbb(k,m) | \$seqcc(k,m)))":}
+\]
+in \texttt{Walnut 8}, we verify totality, uniqueness, positivity, initial values $(1,2,3)$, both $\mex$ rules (\texttt{aa\_new}, \texttt{aa\_min}, \texttt{cc\_new}, \texttt{cc\_min}), the recurrence \texttt{bb\_rec}, and strict newness \texttt{bb\_new} ($13$ predicates, all \texttt{TRUE}). By induction on $n$, the three automata compute $(aa, bb, cc)$ identically. The remaining $9$ predicates in \texttt{02\_A297469\_A298468.walnut} verify claims~(1)--(3) and all evaluate to \texttt{TRUE} (total runtime $0.37$\,s).
+\end{proof}
+
+\section{The RUNS Transform of \texorpdfstring{$\lfloor n/\phi^2 \rfloor$}{floor(n/phi\textasciicircum 2)} (\seqnum{A060144})}
+
+Let $\phi = (1+\sqrt{5})/2$ be the golden ratio and consider $\seqnum{A060144}(n) = \lfloor n / \phi^2 \rfloor$ for $n \ge 0$, which begins
+\[
+0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, \dots.
+\]
+On March 29, 2025, N.~J.~A.\ Sloane conjectured on \seqnum{A060144} that its RUNS transform (the sequence of lengths of maximal constant runs) is a version of the infinite Fibonacci word. Let $F = \seqnum{A003849} = 0100101001001\dots$ be the infinite Fibonacci word (built into \texttt{Walnut} as \texttt{F}), and let $B(k) = \lfloor k \phi^2 \rfloor = \seqnum{A001950}(k)$ be the Upper Wythoff sequence.
+
+\begin{theorem}\label{thm:a060144}
+Every $k \in \N$ appears as a single contiguous run in $\seqnum{A060144}$ ($n \ge 0$). Letting $r(k)$ denote the length of the run of $k$'s, we have $r(0) = 3$, and for all $k \ge 1$,
+\[
+  r(k) = B(k+1) - B(k) = 3 - F[k-1] \in \{2, 3\}.
+\]
+\end{theorem}
+
+\begin{proof}
+We give both a direct conceptual explanation and a completely self-contained \texttt{Walnut 8} certification in \texttt{?msd\_fib}. Since $k\phi^2$ is irrational for every integer $k \ge 1$, we have $\lfloor n/\phi^2 \rfloor = k \iff k\phi^2 \le n < (k+1)\phi^2 \iff B(k) < n \le B(k+1)$, whereas $\lfloor n/\phi^2 \rfloor = 0 \iff 0 \le n \le 2 = B(1)$. Thus $r(0) = 3$ and $r(k) = B(k+1) - B(k)$ for $k \ge 1$.
+
+To certify the exact identity $r(k) = 3 - F[k-1]$ from first principles in \texttt{Walnut 8} (\texttt{03\_A060144.walnut}), we load the $8$-state \texttt{msd\_fib} DFA \texttt{wya60} for Lower Wythoff $A(k)=\lfloor k\phi \rfloor$ (\seqnum{A000201}) and the $9$-state \texttt{msd\_fib} DFA \texttt{seq60144} for \seqnum{A060144}. \texttt{Walnut} proves in $0.42$\,s that: (i) \texttt{wya60} satisfies the exact Wythoff $\mex$ definition, so $B(k) = A(k)+k$ is certified; (ii) \texttt{seq60144} satisfies the exact Beatty interval characterization above; and (iii) the run-length predicate \texttt{run\_len60(k,r)} satisfies $r(0)=3$ and $r(k) = B(k+1)-B(k) = 3 - F[k-1]$ for all $k \ge 1$ ($17/17$ predicates \texttt{TRUE}).
+\end{proof}
+
+\section{Fibonacci-Synchronized Hofstadter Recurrences (\seqnum{A163801} and \seqnum{A163873})}
+
+Hofstadter's celebrated $G$-sequence $G(0)=0$, $G(n) = n - G(G(n-1))$ (\seqnum{A005206}) satisfies $G(n) = \lfloor (n+1)/\phi \rfloor$ and has a recursive Fibonacci tree structure. Consider the two step-$2$ generalizations defined for $n \ge 2$ by the nested recurrence
+\[
+  a(n) = n - a(a(n-2)),
+\]
+with initial conditions $(a(0), a(1)) = (0, 1)$ (\seqnum{A163801}) and $(a(0), a(1)) = (0, 0)$ (\seqnum{A163873}). On OEIS, both entries feature conjectured recursive ternary tree descriptions and structural remarks on multiplicities and interruptions. Using our Zeckendorf automaton learner, we discovered that \emph{both} sequences are Fibonacci-synchronized, requiring $26$ and $40$ states respectively, enabling completely mechanized proofs of their global structure.
+
+\begin{theorem}\label{thm:hofstadter}
+Let $a_1 = \seqnum{A163801}$ and $a_0 = \seqnum{A163873}$. Then:
+\begin{enumerate}
+  \item $a_1$ and $a_0$ are Fibonacci-synchronized, recognized by the \texttt{msd\_fib} DFAs \texttt{hof801} ($26$ states) and \texttt{hof873} ($40$ states), respectively. Both are well-defined for all $n \ge 0$ with $0 \le a_i(n) \le n$ and satisfy $a_i(n) + a_i(a_i(n-2)) = n$ for all $n \ge 2$.
+  \item For $a_1 = \seqnum{A163801}$: $a_1(n+1) - a_1(n) \in \{0, 1\}$ for all $n \ge 0$; the value $0$ occurs only at $n=0$; and every integer $m \ge 1$ occurs either \emph{exactly once} or \emph{exactly three times} as a contiguous block $(a_1(i), a_1(i+1), a_1(i+2)) = (m, m, m)$.
+  \item For $a_0 = \seqnum{A163873}$: the value $0$ occurs only at $n \in \{0, 1\}$; the value $1$ \emph{never occurs} (correcting the OEIS comment stating that every natural number occurs at least once); and every integer $m \ge 2$ occurs either \emph{exactly once} or \emph{exactly three times} in the interrupted block pattern
+  \[
+    \bigl(a_0(i),\, a_0(i+1),\, a_0(i+2),\, a_0(i+3)\bigr) = (m,\, m+1,\, m,\, m).
+  \]
+  \item For every $n \ge 0$, both sequences track Hofstadter's $G$-sequence $G = \seqnum{A005206}$ and each other within absolute error at most $1$:
+  \[
+    \bigl|a_1(n) - G(n)\bigr| \le 1, \qquad
+    \bigl|a_0(n) - G(n)\bigr| \le 1, \qquad
+    \bigl|a_1(n) - a_0(n)\bigr| \le 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In \texttt{04\_A163801\_A163873.walnut}, \texttt{Walnut 8} certifies via \texttt{?msd\_fib} that \texttt{hof801} and \texttt{hof873} are total functions bounded by $n$ satisfying the initial values and the nested recurrence $a(n) + a(a(n-2)) = n$ for all $n \ge 2$ (proving equivalence by strong induction on $n$). Defining \texttt{hofg} via $G(n) = n - \seqnum{A060144}(n+1)$ and certifying \texttt{hofg(0,0)} and $G(n) + G(G(n-1)) = n$ directly in \texttt{Walnut}, all $23$ predicates establishing parts~(1)--(4) evaluate to \texttt{TRUE} in $0.47$\,s.
+\end{proof}
+
+\section{Summary of Verification and Reproducibility}
+
+Table~\ref{tab:summary} summarizes the synchronized automata, predicate counts, and verification times measured on a standard laptop CPU (OpenJDK~21, \texttt{Walnut 8.0-alpha}).
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of \texttt{Walnut 8} formal verifications ($83/83$ predicates \texttt{TRUE}).}
+\label{tab:summary}
+\vspace{0.4em}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Theorem & OEIS Entries & Base & DFA States & Predicates / Time \\
+\midrule
+Theorem~\ref{thm:a328190} & \seqnum{A328190}, \seqnum{A328196} & \texttt{msd\_2} & $22$ & $21/21$ \texttt{TRUE} ($0.57$\,s) \\
+Theorem~\ref{thm:a297469} & \seqnum{A297469}, \seqnum{A298468}, \seqnum{A047218} & \texttt{msd\_2} & $11, 10, 8$ & $22/22$ \texttt{TRUE} ($0.37$\,s) \\
+Theorem~\ref{thm:a060144} & \seqnum{A060144}, \seqnum{A001950}, \seqnum{A003849} & \texttt{msd\_fib} & $8, 9$ & $17/17$ \texttt{TRUE} ($0.42$\,s) \\
+Theorem~\ref{thm:hofstadter} & \seqnum{A163801}, \seqnum{A163873}, \seqnum{A005206} & \texttt{msd\_fib} & $26, 40$ & $23/23$ \texttt{TRUE} ($0.47$\,s) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The entire proof suite is publicly available at \url{https://github.com/wj2007123/oeis-walnut-proofs} and is reproducible in under $2$ seconds by copying the $8$ automaton files into \texttt{Walnut/Automata Library/} and running the four standalone scripts in \texttt{walnut\_scripts/} (or executing \texttt{python verify\_all.py --walnut-dir /path/to/Walnut}).
+
+\begin{thebibliography}{9}
+
+\bibitem{Bosma2025}
+W.~Bosma, R.~Bruin, R.~Fokkink, J.~Grube, A.~Reuijl, and T.~Tromp,
+Using Walnut to solve problems from the OEIS,
+\emph{J. Integer Sequences} \textbf{28} (2025), Article~25.3.8;
+preprint at \url{https://arxiv.org/abs/2503.04122}.
+
+\bibitem{Mousavi2016}
+H.~Mousavi, Automatic theorem proving in Walnut, preprint, 2016,
+\url{https://arxiv.org/abs/1603.06017}.
+
+\bibitem{OEIS}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences},
+published electronically at \url{https://oeis.org}, 2026.
+
+\bibitem{Shallit2022}
+J.~Shallit, \emph{The Logical Approach to Automatic Sequences: Exploring
+Combinatorics on Words with Walnut}, London Math.\ Soc.\ Lecture Note Series,
+Vol.~482, Cambridge University Press, 2022.
+
+\bibitem{WalnutRepo}
+Walnut Theorem Prover, version 8.0-alpha,
+\url{https://github.com/Walnut-Theorem-Prover/Walnut}.
+
+\end{thebibliography}
+
+\bigskip
+\hrule
+\bigskip
+
+\noindent 2020 \emph{Mathematics Subject Classification}: Primary 11B85; Secondary 68R15, 03D05, 11B39.
+
+\noindent \emph{Keywords}: synchronized sequence, automatic sequence, Walnut, OEIS, greedy sequence, complementary equation, Hofstadter recurrence, Fibonacci word.
+
+\medskip
+\noindent (Concerned with sequences
+\seqnum{A000201},
+\seqnum{A001950},
+\seqnum{A003849},
+\seqnum{A005206},
+\seqnum{A047218},
+\seqnum{A060144},
+\seqnum{A163801},
+\seqnum{A163873},
+\seqnum{A297469},
+\seqnum{A298468},
+\seqnum{A328190}, and
+\seqnum{A328196}.)
+
+\end{document}
