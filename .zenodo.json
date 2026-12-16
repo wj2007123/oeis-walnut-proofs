@@ -1,0 +1,25 @@
+{
+  "title": "Automated Proofs of OEIS Conjectures Using Synchronized Automata and Walnut 8",
+  "description": "Machine-checked Walnut 8 formal proofs (83/83 TRUE in ~2s) resolving open OEIS conjectures for A328190, A328196, A297469, A298468, A060144, A163801, and A163873, including synchronized automata, standalone Walnut scripts, OEIS supporting files, and an 8-page technical report.",
+  "creators": [
+    {
+      "name": "Ji, Wangkailai",
+      "affiliation": "Zhejiang University"
+    }
+  ],
+  "keywords": [
+    "OEIS",
+    "Walnut",
+    "automated theorem proving",
+    "synchronized sequences",
+    "automatic sequences",
+    "combinatorics on words",
+    "A328190",
+    "A297469",
+    "A060144",
+    "A163801",
+    "A163873"
+  ],
+  "license": "MIT",
+  "upload_type": "software"
+}
